@@ -11,6 +11,7 @@ import {
   extractHttpsOriginFromBrowserMultiaddr,
   resolveBootstrapMultiaddrs,
 } from './lib/bootstrap-multiaddrs.mjs';
+import { probeRelayHttpOrigin } from './lib/relay-http-probe.mjs';
 
 const PROBE_TIMEOUT_MS = Number(process.env.RELAY_BOOTSTRAP_PROBE_TIMEOUT_MS || 10_000);
 
@@ -78,18 +79,6 @@ async function verifyBootstrapMultiaddrs(addresses) {
   return results;
 }
 
-async function probePublicRelayHttpOrigin(origin) {
-  try {
-    const [health, databases] = await Promise.all([
-      fetch(new URL('/health', origin), { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) }),
-      fetch(new URL('/pinning/databases', origin), { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) }),
-    ]);
-    return health.ok && databases.ok;
-  } catch {
-    return false;
-  }
-}
-
 async function selectPublicRelayTarget(addresses) {
   const checkedOrigins = new Set();
 
@@ -98,9 +87,9 @@ async function selectPublicRelayTarget(addresses) {
     if (!origin || checkedOrigins.has(origin)) continue;
     checkedOrigins.add(origin);
 
-    const httpReady = await probePublicRelayHttpOrigin(origin);
-    console.log(`${httpReady ? '✓' : '✗'} ${origin} (public HTTP + pinning API)`);
-    if (httpReady) return { address, origin };
+    const probe = await probeRelayHttpOrigin(origin, { timeoutMs: PROBE_TIMEOUT_MS });
+    console.log(`${probe.ok ? '✓' : '✗'} ${origin} (public HTTP + pinning API: ${probe.detail})`);
+    if (probe.ok) return { address, origin };
   }
 
   return null;
@@ -142,7 +131,7 @@ if (process.env.RELAY_BOOTSTRAP_WRITE_PLAYWRIGHT_ENV === 'true') {
   const publicRelay = await selectPublicRelayTarget(resolution.addresses);
   if (!publicRelay) {
     throw new Error(
-      'No reachable Aleph relay exposes both the public /health and /pinning/databases APIs.',
+      'No reachable Aleph relay answered both GET /health and a targeted GET /pinning/databases?address=… lookup.',
     );
   }
   if (!process.env.GITHUB_ENV) {
