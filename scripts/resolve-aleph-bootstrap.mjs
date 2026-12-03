@@ -100,7 +100,12 @@ const fallback = process.env.RELAY_BOOTSTRAP_FALLBACK?.trim() || '';
 
 let resolution = resolveBootstrapMultiaddrs({ override, fallback });
 if (resolution.source !== 'override') {
-  const discovered = await discoverAlephBootstrapMultiaddrs({ browserDialableOnly: true });
+  // Same scope as the app (src/lib/config.ts): other relay implementations
+  // register in this channel, and an OrbitDB client cannot use them.
+  const discovered = await discoverAlephBootstrapMultiaddrs({
+    browserDialableOnly: true,
+    profile: 'orbitdb-relay',
+  });
   resolution = resolveBootstrapMultiaddrs({ override, discovered, fallback });
 }
 
