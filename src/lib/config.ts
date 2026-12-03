@@ -35,7 +35,6 @@ let VITE_ALEPH_BOOTSTRAP_ENABLED = import.meta.env.VITE_ALEPH_BOOTSTRAP_ENABLED;
 let VITE_ALEPH_BOOTSTRAP_API_HOST = import.meta.env.VITE_ALEPH_BOOTSTRAP_API_HOST;
 let VITE_ALEPH_BOOTSTRAP_CHANNEL = import.meta.env.VITE_ALEPH_BOOTSTRAP_CHANNEL;
 let VITE_ALEPH_BOOTSTRAP_REF = import.meta.env.VITE_ALEPH_BOOTSTRAP_REF;
-let VITE_ALEPH_BOOTSTRAP_POST_TYPE = import.meta.env.VITE_ALEPH_BOOTSTRAP_POST_TYPE;
 let VITE_ALEPH_BOOTSTRAP_TIMEOUT_MS = import.meta.env.VITE_ALEPH_BOOTSTRAP_TIMEOUT_MS;
 let VITE_ALEPH_BOOTSTRAP_REQUIRE_DUAL_KEY = import.meta.env.VITE_ALEPH_BOOTSTRAP_REQUIRE_DUAL_KEY;
 
@@ -49,7 +48,6 @@ let _VITE_ALEPH_BOOTSTRAP_ENABLED = process.env.VITE_ALEPH_BOOTSTRAP_ENABLED || 
 let _VITE_ALEPH_BOOTSTRAP_API_HOST = process.env.VITE_ALEPH_BOOTSTRAP_API_HOST || '';
 let _VITE_ALEPH_BOOTSTRAP_CHANNEL = process.env.VITE_ALEPH_BOOTSTRAP_CHANNEL || '';
 let _VITE_ALEPH_BOOTSTRAP_REF = process.env.VITE_ALEPH_BOOTSTRAP_REF || '';
-let _VITE_ALEPH_BOOTSTRAP_POST_TYPE = process.env.VITE_ALEPH_BOOTSTRAP_POST_TYPE || '';
 let _VITE_ALEPH_BOOTSTRAP_TIMEOUT_MS = process.env.VITE_ALEPH_BOOTSTRAP_TIMEOUT_MS || '';
 let _VITE_ALEPH_BOOTSTRAP_REQUIRE_DUAL_KEY = process.env.VITE_ALEPH_BOOTSTRAP_REQUIRE_DUAL_KEY || '';
 
@@ -62,7 +60,6 @@ if(_VITE_SEED_NODES || _VITE_SEED_NODES_DEV) {
     VITE_ALEPH_BOOTSTRAP_API_HOST = _VITE_ALEPH_BOOTSTRAP_API_HOST || VITE_ALEPH_BOOTSTRAP_API_HOST
     VITE_ALEPH_BOOTSTRAP_CHANNEL = _VITE_ALEPH_BOOTSTRAP_CHANNEL || VITE_ALEPH_BOOTSTRAP_CHANNEL
     VITE_ALEPH_BOOTSTRAP_REF = _VITE_ALEPH_BOOTSTRAP_REF || VITE_ALEPH_BOOTSTRAP_REF
-    VITE_ALEPH_BOOTSTRAP_POST_TYPE = _VITE_ALEPH_BOOTSTRAP_POST_TYPE || VITE_ALEPH_BOOTSTRAP_POST_TYPE
     VITE_ALEPH_BOOTSTRAP_TIMEOUT_MS = _VITE_ALEPH_BOOTSTRAP_TIMEOUT_MS || VITE_ALEPH_BOOTSTRAP_TIMEOUT_MS
     VITE_ALEPH_BOOTSTRAP_REQUIRE_DUAL_KEY = _VITE_ALEPH_BOOTSTRAP_REQUIRE_DUAL_KEY || VITE_ALEPH_BOOTSTRAP_REQUIRE_DUAL_KEY
 }
@@ -148,7 +145,11 @@ async function discoverAlephSeedMultiaddrs(): Promise<string[]> {
             apiHost: VITE_ALEPH_BOOTSTRAP_API_HOST || undefined,
             channel: VITE_ALEPH_BOOTSTRAP_CHANNEL || undefined,
             ref: VITE_ALEPH_BOOTSTRAP_REF || undefined,
-            postType: VITE_ALEPH_BOOTSTRAP_POST_TYPE || undefined,
+            // Several relay implementations register in the same Aleph channel.
+            // Without this scope the browser also gets `uc-go-peer` addresses,
+            // which an OrbitDB app can dial but never share a circuit with, so
+            // it reports relays it cannot use.
+            profile: 'orbitdb-relay',
             browserDialableOnly: true,
             requireDualKeyAttestation: parseEnvBoolean(VITE_ALEPH_BOOTSTRAP_REQUIRE_DUAL_KEY, false),
             fetch: createTimedFetch(timeoutMs),
